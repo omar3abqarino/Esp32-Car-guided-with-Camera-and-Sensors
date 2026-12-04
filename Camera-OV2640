@@ -1,0 +1,28 @@
+The OV2640 is a 2-megapixel sensor. Its maximum resolution is 1600×1200 (UXGA). Common lower settings are 800×600 (SVGA), 640×480 (VGA), and 320×240 (QVGA). Lower resolutions transfer faster and use less memory on the ESP32.
+For getting images to a laptop, the easiest route is usually WiFi:
+Over WiFi (recommended): Flash the ESP32 with Arduino IDE's File → Examples → ESP32 → Camera → CameraWebServer sketch. Set your WiFi name and password, then open the IP address shown in the serial monitor in a browser on your laptop. You can view a live stream and download snapshots directly.
+Over USB serial: The ESP32-CAM board has no USB port, so you need a USB-to-TTL adapter (FTDI or CP2102) wired to the board's TX/RX/5V/GND pins. Hold GPIO0 to GND while flashing. The camera can send JPEG frames over serial, and a short Python script using pyserial on the laptop can receive and save them. This is slower and takes more code.
+microSD card: Many ESP32-CAM boards have a microSD slot. The sketch can save photos to the card, and you can read the card directly on your laptop.
+The easiest way is to use the ESP32's built-in web server so the laptop receives the data over WiFi, with no cables needed after flashing.
+Steps:
+In Arduino IDE, open File → Examples → ESP32 → Camera → CameraWebServer.
+In the sketch, set your WiFi name and password:-     const char* ssid = "YourWiFiName";
+                                                     const char* password = "YourWiFiPassword";
+Select your board (for an AI Thinker ESP32-CAM, choose AI Thinker ESP32-CAM), connect it through a USB-to-TTL adapter, put GPIO0 to GND to enter flash mode, then upload.
+Remove the GPIO0 jumper and press reset.
+Open the serial monitor at 115200 baud. It prints an address like http://192.168.1.45.
+On your laptop (on the same WiFi), open that address in a browser. You'll see the live camera view. Click Get Still to download a photo, or use the stream option to watch live.
+If you want the laptop to receive data automatically (for example, saving a photo every few seconds), you can write a short Python script on the laptop that requests http://<esp-ip>/capture and saves the returned JPEG:
+Pyhton:-
+import requests
+import time
+
+url = "http://192.168.1.45/capture"  # replace with your ESP's IP
+
+for i in range(10):
+    r = requests.get(url)
+    with open(f"photo_{i}.jpg", "wb") as f:
+        f.write(r.content)
+    time.sleep(2)
+You'll need to install the library first with pip install requests.
+If you don't have WiFi available, or you want a direct cable connection, tell me and I'll walk you through the USB serial method instead.
