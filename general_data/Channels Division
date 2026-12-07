@@ -1,0 +1,82 @@
+The ESP32-CAM communicates with the laptop over a single 2.4 GHz WiFi connection. Traffic is divided into three logical channels, each with its own WebSocket connection, so that camera data, telemetry, and PID control do not block one another.
+Code:
+ESP32-CAM  <=========== WiFi (2.4 GHz) ===========>  Laptop
+   |-- /camera  binary JPEG frames  ---------------->|
+   |-- /data    JSON telemetry  ------------------->|
+   |<-------------- JSON commands  ------------------|  (/data)
+   |-- /pid     JSON readings  -------------------->|
+   |<-------------- JSON gains, acks  --------------|  (/pid)
+
+
+
+Channels: (in last lines too)
+Channel | Path | Direction | Payload | Priority | Drop allowed?
+Camera | /camera | ESP to laptop | Binary JPEG | Low | Yes,skips frames
+Data | /data | Both | JSON | Medium | Telemetry may be sampled
+PID | /pid | Both | JSON | High | No
+
+
+
+All three paths are served by one HTTP server on port 80. This avoids opening additional ports.
+Message Formats
+Camera (/camera): Raw binary JPEG, one frame per WebSocket message, with no wrapper. Frames are only sent when the socket can accept them.
+Data (/data): JSON, one object per message.
+json:
+{"type": "telemetry", "t": 15230, "temp": 41.2, "rssi": -58}
+{"type": "cmd", "id": 7, "action": "reset_counter"}
+{"type": "cmd_ack", "id": 7, "ok": true}
+PID (/pid): JSON, with an id on every message that needs confirmation.
+json:
+{"type": "set_pid", "id": 42, "kp": 1.2, "ki": 0.05, "kd": 0.01}
+{"type": "ack", "id": 42, "ok": true}
+{"type": "pid_state", "t": 15230, "setpoint": 100, "input": 97.4, "output": 12.8}
+Timestamps t are milliseconds since boot on the ESP32.
+Work Items
+1. Hardware and firmware base
+[ ] Confirm the board model and PSRAM availability
+[ ] Confirm the camera initializes with the CameraWebServer example
+[ ] Set WiFi credentials through a placeholder, not committed to the repository
+2. Network server
+[ ] Add ESPAsyncWebServer and AsyncTCP to the project
+[ ] Create one AsyncWebSocket object per path: /camera, /data, /pid
+[ ] Register connect, disconnect, and message handlers for each
+[ ] Set TCP_NODELAY on the /pid connection
+3. Camera channel
+[ ] Capture frames in a dedicated task
+[ ] Before sending, check whether the client can accept data; skip the frame if not
+[ ] Limit the rate to a configured fps (starting point: 5 to 10 fps at VGA)
+[ ] Return frame buffers to the camera driver after sending
+4. Data channel
+[ ] Define telemetry fields and their send interval
+[ ] Parse incoming JSON commands and reply with cmd_ack
+[ ] Validate action values before executing them
+5. PID channel
+[ ] Parse set_pid messages and store the new gains in a shared variable
+[ ] Apply gains inside the control loop, not inside the network callback
+[ ] Reply with ack after the gains are applied
+[ ] Send pid_state at the agreed rate (for example, 10 Hz)
+6. Core assignment and timing
+[ ] WiFi and networking run on core 0 (default)
+[ ] Camera task and PID control loop run on core 1
+[ ] Measure the control loop period and confirm it stays within the target
+7. Reliability
+[ ] Laptop retries WebSocket connections after a drop
+[ ] ESP keeps running the control loop while disconnected, using the last known gains
+[ ] Log dropped camera frames so frame loss is visible
+8. Laptop side
+[ ] Open three WebSocket connections: /camera, /data, /pid
+[ ] Save or display camera frames
+[ ] Send and log PID commands, and wait for ack before assuming they took effect
+Design Rules
+The PID channel has the highest priority. Nothing on the camera or data channel may delay it.
+Camera frames are optional. A dropped frame is acceptable; a delayed PID message is not.
+Control logic never runs inside a network callback.
+Every command that changes behavior is acknowledged with its id.
+
+
+
+Channels:
+Channel | Path | Direction | Payload | Priority | Drop allowed? | Carriers
+Camera | /camera | ESP to laptop | Binary JPEG | Low | Yes,skips frames | JPEG frames (binary)
+Data | /data | Both | JSON | Medium | Telemetry may be sampled (medium) | Telemetry from the ESP32, commands from the laptop
+PID | /pid | Both | JSON | High | No, never skipped | PID gains and setpoints from the laptop, readings and acks from the ESP32
