@@ -1,0 +1,44 @@
+The TCRT5000 is a reflective sensor. An IR LED shines light at the surface, and a phototransistor measures how much bounces back. White surfaces reflect more than black ones.
+Most breakout boards have four pins:
+VCC: 3.3 V for the ESP32
+GND: ground
+DO: digital output, goes LOW when the surface is detected (threshold set by the onboard potentiometer)
+AO: analog output, changes with reflected light. Use this for PID, since it gives a continuous reading instead of on/off.
+
+
+Code:
+const int DO_PIN = 14;  // digital output (optional)
+const int AO_PIN = 34;  // analog output, ADC1 pin (input-only)
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(DO_PIN, INPUT);
+}
+
+void loop() {
+  int digital = digitalRead(DO_PIN);
+  int analog = analogRead(AO_PIN);  // 0 to 4095 on ESP32
+  Serial.printf("D:%d  A:%d\n", digital, analog);
+  delay(100);
+}
+
+
+Important: Use ADC1 pins (GPIO32 to GPIO39) for analog reads. ADC2 pins don't work while WiFi is running, and you're using WiFi.
+Calibration: Read the value over a white surface and a black surface. Use the midpoint as your threshold, or as the setpoint for line following.
+Assembly
+Solder or attach header pins to the module if they're not already fitted.
+Wire VCC to 3.3 V, GND to GND, and AO to GPIO34 (or another ADC1 pin).
+Mount the sensor facing the surface at about 2 to 3 mm distance. The reflection is strongest in this range and falls off quickly beyond about 10 mm.
+Shield the sensor from sunlight and other IR sources, such as a small tube or a cover. Ambient IR can swamp the reading.
+Spacing for multiple sensors
+Each sensor's detection spot is only a few millimeters wide, so you can place them close together. A practical starting point is 8 to 10 mm center to center, which is typical for line-following arrays. Increase the spacing if neighboring sensors affect each other's readings (crosstalk). Keep all sensors at the same height above the surface.
+The module board itself is about 15 mm wide, so side-by-side mounting may need a slight stagger or the bare component mounted on a custom board. Tell me how many sensors you plan to use and how they'll be arranged, and I can suggest a layout.
+
+The TCRT5000 has two parts facing the surface, side by side:
+An infrared LED emits invisible infrared light continuously.
+A phototransistor sits next to the LED and responds to infrared light. The more IR it receives, the more current it conducts.
+When the sensor sits over a white surface, the light bounces back strongly, so the phototransistor conducts more. Over a black surface, the dark material absorbs most of the IR, so little comes back and the phototransistor conducts less.
+The module converts that current into a voltage. On the analog output (AO), this voltage rises with reflected light on most breakout boards, so white reads high and black reads low. Your ESP32's ADC turns that voltage into a number from 0 to 4095.
+The digital output (DO) comes from a comparator chip on the board. It compares the analog voltage to a threshold set by the onboard potentiometer and switches its output when the reading crosses that threshold. That's why the DO pin gives a simple on/off answer.
+Because the light is infrared, the phototransistor mostly ignores visible light. Sunlight and incandescent bulbs contain enough IR to disturb the reading, though, which is why shielding helps.
+For PID, the analog reading is the useful one, since its change across the surface tells the controller how far the sensor is from the line's center.
