@@ -21,7 +21,7 @@ void setup() {
   cameraOk = initCamera();
   initWiFi();
 
-  
+
   if (cameraOk) startCameraServer();
 
   Serial.print("IP address: ");
@@ -41,8 +41,14 @@ void loop() {
 
   MazeVisionResult vision = analyze_maze(fb);
 
-  if (vision.wall_ahead) {
+  if(!vision.valid){
+    // invalid frame
+    esp_camera_fb_return(fb);
+  } else if (vision.wall_ahead) {
+    // slowing down
     Serial.println("Wall detected! Stopping or turning...");
+  } else{
+    // no wall ahead, go fast mcqueen
   }
   Serial.println(vision.wall_ahead);
   Serial.println(vision.front_diff);

@@ -10,6 +10,7 @@ struct MazeVisionResult {
     bool wall_ahead;
     float front_diff; // Difference from floor (useful for proportional slowing)
     float floor_ref;  // Current baseline floor brightness
+    bool valid;  // false = can't tell, don't treat as clear
     // bool open_left;
     // bool open_right;
 };
