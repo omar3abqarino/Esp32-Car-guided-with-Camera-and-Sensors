@@ -1,4 +1,4 @@
-
+#include "init_funcs.h"
 
 
 bool initCamera() {
@@ -42,7 +42,6 @@ bool initCamera() {
 
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    Serial.printf("Camera init failed with error 0x%x, continuing without camera\n", err);
     return false;
   }
 
@@ -60,11 +59,7 @@ void initWiFi() {
   WiFi.begin(ssid, password);
   WiFi.setSleep(false);
 
-  Serial.print("WiFi connecting");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
-    Serial.print(".");
   }
-  Serial.println("");
-  Serial.println("WiFi connected");
 }
