@@ -1,6 +1,11 @@
 #include "init_funcs.h"
 
 
+
+const char *ssid = "aa's Galaxy S10";
+const char *password = "12345678";
+
+
 bool initCamera() {
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
@@ -31,27 +36,23 @@ bool initCamera() {
   config.grab_mode = CAMERA_GRAB_LATEST;
   config.jpeg_buffer_size = 0;
 
-  if (psramFound()) {
-    config.jpeg_quality = 10;
-    config.fb_count = 2;
-    config.grab_mode = CAMERA_GRAB_LATEST;
-  } else {
-    config.frame_size = FRAMESIZE_SVGA;
-    config.fb_location = CAMERA_FB_IN_DRAM;
-  }
+  // if (psramFound()) {
+  //   config.jpeg_quality = 10;
+  //   config.fb_count = 2;
+  //   config.grab_mode = CAMERA_GRAB_LATEST;
+  // } else {
+  //   config.frame_size = FRAMESIZE_SVGA;
+  //   config.fb_location = CAMERA_FB_IN_DRAM;
+  // }
 
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
     return false;
   }
 
-  sensor_t *s = esp_camera_sensor_get();
-  s->set_framesize(s, FRAMESIZE_QVGA);
-
 #if defined(LED_GPIO_NUM)
   setupLedFlash();
 #endif
-
   return true;
 }
 

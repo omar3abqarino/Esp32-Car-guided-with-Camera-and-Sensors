@@ -9,6 +9,7 @@
 // ===========================
 #include "board_config.h"
 
+bool cameraOk = false;
 
 void setup() {
 
@@ -43,7 +44,6 @@ void loop() {
 
   if(!vision.valid){
     // invalid frame
-    esp_camera_fb_return(fb);
   } else if (vision.wall_ahead) {
     // slowing down
     Serial.println("Wall detected! Stopping or turning...");
