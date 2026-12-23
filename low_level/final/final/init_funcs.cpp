@@ -7,7 +7,7 @@ const char *password = "12345678";
 
 
 bool initCamera() {
-  camera_config_t config;
+  camera_config_t config = {};
   config.ledc_channel = LEDC_CHANNEL_0;
   config.ledc_timer = LEDC_TIMER_0;
   config.pin_d0 = Y2_GPIO_NUM;
@@ -29,12 +29,11 @@ bool initCamera() {
   config.xclk_freq_hz = 20000000;
   config.frame_size = CAM_RES;
   config.pixel_format = PIXFORMAT_GRAYSCALE;
-  config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
   config.fb_location = CAMERA_FB_IN_PSRAM;
-  config.jpeg_quality = 12;
+  // config.jpeg_quality = 12;
   config.fb_count = 2;
   config.grab_mode = CAMERA_GRAB_LATEST;
-  config.jpeg_buffer_size = 0;
+  // config.jpeg_buffer_size = 0;
 
   // if (psramFound()) {
   //   config.jpeg_quality = 10;
@@ -57,10 +56,26 @@ bool initCamera() {
 }
 
 void initWiFi() {
-  WiFi.begin(ssid, password);
+  pinMode(33, OUTPUT);                 // red LED, active LOW
+  digitalWrite(33, HIGH);              // off
+
+  WiFi.persistent(false);              // don't save credentials to flash
+  WiFi.mode(WIFI_STA);                 // station only, no access point
+  WiFi.disconnect(true);
+  delay(100);
   WiFi.setSleep(false);
 
   while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
+    WiFi.begin(ssid, password);
+    unsigned long t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 10000) {
+      digitalWrite(33, !digitalRead(33));   // blink while trying
+      delay(250);
+    }
+    if (WiFi.status() != WL_CONNECTED) {
+      WiFi.disconnect(true);                // reset and try again
+      delay(500);
+    }
   }
+  digitalWrite(33, LOW);                    // solid ON = connected
 }

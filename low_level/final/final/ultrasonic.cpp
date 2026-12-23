@@ -45,10 +45,10 @@ bool UltrasonicGroup::update() {
   }
 
   for (uint8_t i = 0; i < count_; i++) {
-    float cm = maxCm_;
+    // float cm = maxCm_;
     if (state[i] == 2) {
       cm = dur[i] * CM_PER_US * 0.5f;
-      if (cm < MIN_CM || cm > maxCm_) cm = maxCm_;
+      // if (cm < MIN_CM || cm > maxCm_) cm = maxCm_;
     }
     hist_[i][histIdx_[i]] = cm;
     histIdx_[i] = (histIdx_[i] + 1) % 3;

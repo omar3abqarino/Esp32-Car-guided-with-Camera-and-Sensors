@@ -7,7 +7,7 @@ class UltrasonicGroup {
 public:
   // One shared trigger, 2 or 3 echo pins (order: right, left, front)
   UltrasonicGroup(uint8_t trigPin, const uint8_t* echoPins, uint8_t count,
-                  float maxCm = 100.0f, unsigned long timeoutUs = 20000,
+                  float maxCm = 2000.0f, unsigned long timeoutUs = 20000,
                   unsigned long minIntervalMs = 40);
 
   void init();
